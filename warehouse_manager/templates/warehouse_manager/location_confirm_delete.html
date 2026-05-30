@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">Подтверждение удаления</h5>
+                </div>
+                
+                <div class="card-body py-4 text-center">
+                    <h4 class="mb-3">Вы уверены?</h4>
+                    <p class="mb-4">
+                        Вы собираетесь удалить место хранения:<br>
+                        <strong>{{ object.name }}</strong>
+                    </p>
+                    
+                    <div class="alert alert-warning text-start" role="alert">
+                        <strong>Внимание:</strong> Если на этом складе сейчас числятся остатки товаров (в таблице Stock) или оно фигурирует в истории перемещений, база данных заблокирует удаление для сохранения целостности.
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-center gap-3 mt-4">
+                            <a href="{% url 'location_list' %}" class="btn btn-secondary px-4">Отмена</a>
+                            <button type="submit" class="btn btn-danger px-4">Удалить безвозвратно</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
