@@ -77,8 +77,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'mssql',
         'NAME': 'WarehouseManagementDB',
-        'HOST': 'localhost',  # или IP-адрес сервера
-        'PORT': '1433',
+        'HOST': '(localdb)\\MSSQLLocalDB',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',
             'extra_params': 'Trusted_Connection=yes;',
