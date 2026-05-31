@@ -67,7 +67,11 @@ class Transaction(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=~Q(source_location=models.F('destination_location')),
+                condition=(
+                    models.Q(source_location__isnull=True) | 
+                    models.Q(destination_location__isnull=True) | 
+                    ~models.Q(source_location=models.F('destination_location'))
+                ),
                 name='check_locations_are_different'
             )
         ]
