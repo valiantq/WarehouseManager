@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Журнал складских операций</h2>
+        <a href="{% url 'transaction_create' %}" class="btn btn-primary shadow-sm">
+            + Новая операция
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered mb-0 text-center align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" style="width: 15%;">Дата и время</th>
+                            <th scope="col" style="width: 15%;">Тип</th>
+                            <th scope="col" style="width: 25%; text-align: left;">Товар (Артикул)</th>
+                            <th scope="col" style="width: 10%;">Кол-во</th>
+                            <th scope="col" style="width: 15%;">Откуда (Списание)</th>
+                            <th scope="col" style="width: 15%;">Куда (Зачисление)</th>
+                            <th scope="col" style="width: 5%;">Оператор</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td class="text-muted small">{{ t.created_at|date:"d.m.Y H:i" }}</td>
+                            <td>
+                                {% if t.transaction_type == 'RECEIPT' %}
+                                    <span class="badge bg-success w-100 py-2">{{ t.get_transaction_type_display }}</span>
+                                {% elif t.transaction_type == 'ISSUE' %}
+                                    <span class="badge bg-danger w-100 py-2">{{ t.get_transaction_type_display }}</span>
+                                {% elif t.transaction_type == 'TRANSFER' %}
+                                    <span class="badge bg-info text-dark w-100 py-2">{{ t.get_transaction_type_display }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary w-100 py-2">{{ t.get_transaction_type_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-start fw-bold">
+                                {{ t.item.name }}
+                                <div class="text-muted fw-normal small">SKU: {{ t.item.sku }}</div>
+                            </td>
+                            <td class="fw-bold fs-5">{{ t.quantity }}</td>
+                            <td>{{ t.source_location|default:"—" }}</td>
+                            <td>{{ t.destination_location|default:"—" }}</td>
+                            <td><span class="badge bg-light text-dark border" title="{{ t.user.username }}">👤 {{ t.user.username|slice:":3" }}..</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <h5>История операций пуста</h5>
+                                <p>Нажмите "Новая операция", чтобы зафиксировать первое движение товара.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Наличие на складах (Остатки)</h2>
+    </div>
+
+    <div class="card shadow-sm mb-4 bg-light border-0">
+        <div class="card-body">
+            <form method="get" class="row gx-3 gy-2 align-items-center">
+                <div class="col-md-4">
+                    <label class="visually-hidden" for="{{ filter_form.location.id_for_label }}">Склад</label>
+                    {{ filter_form.location }}
+                </div>
+                <div class="col-md-6">
+                    <label class="visually-hidden" for="{{ filter_form.search.id_for_label }}">Поиск</label>
+                    {{ filter_form.search }}
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Найти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" style="width: 25%;">Место хранения</th>
+                            <th scope="col" style="width: 20%;">Артикул (SKU)</th>
+                            <th scope="col" style="width: 40%;">Наименование товара</th>
+                            <th scope="col" style="width: 15%; text-align: center;">Остаток (шт)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stock in stocks %}
+                        <tr class="{% if stock.quantity <= 0 %}text-muted bg-light{% endif %}">
+                            <td class="fw-semibold">{{ stock.location.name }}</td>
+                            <td>{{ stock.item.sku }}</td>
+                            <td>{{ stock.item.name }}</td>
+                            <td class="text-center fs-5 fw-bold">
+                                {% if stock.quantity > 0 %}
+                                    <span class="text-success">{{ stock.quantity }}</span>
+                                {% else %}
+                                    <span class="text-danger">{{ stock.quantity }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <h5>Остатки не найдены</h5>
+                                <p>Попробуйте изменить параметры поиска или оприходуйте товар.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

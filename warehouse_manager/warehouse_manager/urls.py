@@ -11,4 +11,9 @@ urlpatterns = [
     path('locations/create/', views.LocationCreateView.as_view(), name='location_create'),
     path('locations/<int:pk>/update/', views.LocationUpdateView.as_view(), name='location_update'),
     path('locations/<int:pk>/delete/', views.LocationDeleteView.as_view(), name='location_delete'),
+
+    path('transactions/', views.TransactionListView.as_view(), name='transaction_list'),
+    path('transactions/create/', views.TransactionCreateView.as_view(), name='transaction_create'),
+
+    path('stock/', views.StockListView.as_view(), name='stock_list'),
 ]

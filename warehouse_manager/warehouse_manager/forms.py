@@ -1,5 +1,5 @@
 from django import forms
-from .models import Item, Location
+from .models import Item, Location, Transaction, Stock
 
 class ItemForm(forms.ModelForm):
     class Meta:
@@ -19,3 +19,74 @@ class LocationForm(forms.ModelForm):
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Название склада или зоны'}),
         }
+
+class TransactionForm(forms.ModelForm):
+    class Meta:
+        model = Transaction
+        fields = ['item', 'transaction_type', 'quantity', 'source_location', 'destination_location']
+        widgets = {
+            'item': forms.Select(attrs={'class': 'form-select'}),
+            'transaction_type': forms.Select(attrs={'class': 'form-select'}),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': '0.01', 'step': '0.01'}),
+            'source_location': forms.Select(attrs={'class': 'form-select'}),
+            'destination_location': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            if 'transaction_type' in self.fields:
+                available_choices = [
+                    choice for choice in self.fields['transaction_type'].choices 
+                    if choice[0] != 'INVENTORY'
+                ]
+                self.fields['transaction_type'].choices = available_choices
+
+    def clean(self):
+        cleaned_data = super().clean()
+        t_type = cleaned_data.get('transaction_type')
+        qty = cleaned_data.get('quantity')
+        src = cleaned_data.get('source_location')
+        dst = cleaned_data.get('destination_location')
+        item = cleaned_data.get('item')
+
+        # Валидация заполнения мест хранения
+        if t_type == 'RECEIPT':
+            if src is not None or dst is None:
+                self.add_error('destination_location', "При приемке укажите только целевое место.")
+                if src is not None:
+                    self.add_error('source_location', "При приемке исходное место должно быть пустым.")
+        
+        elif t_type == 'ISSUE':
+            if src is None or dst is not None:
+                self.add_error('source_location', "При выдаче укажите только исходное место.")
+                if dst is not None:
+                    self.add_error('destination_location', "При выдаче целевое место должно быть пустым.")
+                    
+        elif t_type == 'TRANSFER':
+            if src is None or dst is None:
+                raise forms.ValidationError("При перемещении должны быть указаны оба места хранения.")
+            if src == dst:
+                raise forms.ValidationError("Исходное и целевое места не могут совпадать.")
+
+        # Валидация наличия остатков на складе
+        if t_type in ['ISSUE', 'TRANSFER'] and src and item and qty:
+            stock = Stock.objects.filter(item=item, location=src).first()
+            if not stock:
+                self.add_error('quantity', "Этого товара вообще нет на выбранном исходном складе.")
+            elif stock.quantity < qty:
+                self.add_error('quantity', f"Недостаточно товара! Доступно для списания: {stock.quantity}")
+
+        return cleaned_data
+
+class StockFilterForm(forms.Form):
+    location = forms.ModelChoiceField(
+        queryset=Location.objects.all(),
+        required=False,
+        empty_label="Все склады",
+        widget=forms.Select(attrs={'class': 'form-select', 'onchange': 'this.form.submit();'})
+    )
+    search = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Поиск по названию или SKU...'}),
+        label="Поиск товара"
+    )
