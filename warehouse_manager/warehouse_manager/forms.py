@@ -4,10 +4,11 @@ from .models import Item, Location, Transaction, Stock
 class ItemForm(forms.ModelForm):
     class Meta:
         model = Item
-        fields = ['name', 'sku', 'description']
+        fields = ['name', 'sku', 'unit', 'description']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Введите наименование'}),
             'sku': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Уникальный артикул'}),
+            'unit': forms.Select(attrs={'class': 'form-select'}),
             'description': forms.Textarea(attrs={'class': 'form-control',
                                                   'rows': 3, 'placeholder': 'Дополнительное описание товара'}),
         }
@@ -48,6 +49,14 @@ class TransactionForm(forms.ModelForm):
         src = cleaned_data.get('source_location')
         dst = cleaned_data.get('destination_location')
         item = cleaned_data.get('item')
+
+        if item and qty is not None:
+            if item.unit == 'pcs':
+                if qty % 1 != 0:
+                    self.add_error(
+                        'quantity', 
+                        f"Ошибка: Товар '{item.name}' измеряется в целых штуках. Вы ввели дробное число: {qty}"
+                    )
 
         # Валидация заполнения мест хранения
         if t_type == 'RECEIPT':

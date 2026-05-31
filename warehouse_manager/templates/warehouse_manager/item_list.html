@@ -16,15 +16,17 @@
                     <tr>
                         <th scope="col" style="width: 15%;">Артикул</th>
                         <th scope="col" style="width: 30%;">Наименование</th>
-                        <th scope="col" style="width: 40%;">Описание</th>
+                        <th scope="col" style="width: 10%;">Ед. изм.</th>
+                        <th scope="col" style="width: 30%;">Описание</th>
                         <th scope="col" style="width: 15%; text-align: center;">Действия</th>
-                    </tr>
+                    </tr>   
                 </thead>
                 <tbody>
                     {% for item in items %}
                     <tr>
                         <td class="align-middle fw-bold">{{ item.sku }}</td>
                         <td class="align-middle">{{ item.name }}</td>
+                        <td class="align-middle">{{ item.get_unit_display }}</td>
                         <td class="align-middle text-muted">{{ item.description|default:"Нет описания" }}</td>
                         <td class="align-middle text-center">
                             <div class="btn-group" role="group">

@@ -7,9 +7,17 @@ from django.db.models import Q
 
 class Item(models.Model):
     """Хранит данные товара"""
+    UNIT_CHOICES = [
+        ('pcs', 'шт'),
+        ('kg', 'кг'),
+        ('l', 'л'),
+        ('m', 'м'),
+    ]
+
     name = models.CharField(max_length=255, db_index=True, verbose_name="Наименование")
     sku = models.CharField(max_length=50, unique=True, verbose_name="Артикул/SKU")
     description = models.TextField(blank=True, null=True, verbose_name="Описание")
+    unit = models.CharField(max_length=5, choices=UNIT_CHOICES, default='pcs', verbose_name="Единица измерения")
 
     def __str__(self):
         return f"{self.sku} | {self.name}"
@@ -25,7 +33,7 @@ class Stock(models.Model):
     """Хранит данные остатка товара в месте хранения"""
     item = models.ForeignKey(Item, on_delete=models.PROTECT, verbose_name="Товар")
     location = models.ForeignKey(Location, on_delete=models.PROTECT, verbose_name="Место хранения")
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'),
+    quantity = models.DecimalField(max_digits=10, decimal_places=3, default=Decimal('0.00'),
                                     validators=[MinValueValidator(Decimal('0.00'))], verbose_name="Количество")
 
     class Meta:
@@ -42,7 +50,7 @@ class Transaction(models.Model):
 
     item = models.ForeignKey(Item, on_delete=models.PROTECT, verbose_name="Товар")
     transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES, db_index=True, verbose_name="Тип операции")
-    quantity = models.DecimalField(max_digits=10, decimal_places=2,
+    quantity = models.DecimalField(max_digits=10, decimal_places=3,
                                    validators=[MinValueValidator(Decimal('0.00'))],  verbose_name="Количество")
     
     source_location = models.ForeignKey(Location, related_name='outbound', on_delete=models.PROTECT, null=True, blank=True, verbose_name="Исходное место")
@@ -92,9 +100,9 @@ class InventoryLine(models.Model):
     """Хранит данные об инвентаризации конкретного товара"""
     document = models.ForeignKey(InventoryDocument, on_delete=models.CASCADE, related_name='lines')
     item = models.ForeignKey(Item, on_delete=models.PROTECT)
-    expected_quantity = models.DecimalField(max_digits=10, decimal_places=2,
+    expected_quantity = models.DecimalField(max_digits=10, decimal_places=3,
                                              validators=[MinValueValidator(Decimal('0.00'))], verbose_name="Учетное количество")
-    actual_quantity = models.DecimalField(max_digits=10, decimal_places=2,
+    actual_quantity = models.DecimalField(max_digits=10, decimal_places=3,
                                           validators=[MinValueValidator(Decimal('0.00'))],
                                           null=True, blank=True, verbose_name="Фактическое количество")
     

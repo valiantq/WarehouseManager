@@ -17,7 +17,7 @@
                         <tr>
                             <th scope="col" style="width: 15%;">Дата и время</th>
                             <th scope="col" style="width: 15%;">Тип</th>
-                            <th scope="col" style="width: 25%; text-align: left;">Товар (Артикул)</th>
+                            <th scope="col" style="width: 25%;">Товар</th>
                             <th scope="col" style="width: 10%;">Кол-во</th>
                             <th scope="col" style="width: 15%;">Откуда (Списание)</th>
                             <th scope="col" style="width: 15%;">Куда (Зачисление)</th>
@@ -41,12 +41,14 @@
                             </td>
                             <td class="text-start fw-bold">
                                 {{ t.item.name }}
-                                <div class="text-muted fw-normal small">SKU: {{ t.item.sku }}</div>
+                                <div class="text-muted fw-normal small">{{ t.item.sku }}</div>
                             </td>
-                            <td class="fw-bold fs-5">{{ t.quantity }}</td>
+                            <td class="fw-bold fs-5">
+                                {{ t.quantity }} <span class="fs-6 fw-normal text-muted">{{ t.item.get_unit_display }}</span>
+                            </td>
                             <td>{{ t.source_location|default:"—" }}</td>
                             <td>{{ t.destination_location|default:"—" }}</td>
-                            <td><span class="badge bg-light text-dark border" title="{{ t.user.username }}">👤 {{ t.user.username|slice:":3" }}..</span></td>
+                            <td><span class="badge bg-light text-dark border" title="{{ t.user.username }}">👤 {{ t.user.username|slice:":25" }}..</span></td>
                         </tr>
                         {% empty %}
                         <tr>

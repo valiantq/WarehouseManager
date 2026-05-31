@@ -31,9 +31,9 @@
                     <thead class="table-light">
                         <tr>
                             <th scope="col" style="width: 25%;">Место хранения</th>
-                            <th scope="col" style="width: 20%;">Артикул (SKU)</th>
+                            <th scope="col" style="width: 20%;">Артикул</th>
                             <th scope="col" style="width: 40%;">Наименование товара</th>
-                            <th scope="col" style="width: 15%; text-align: center;">Остаток (шт)</th>
+                            <th scope="col" style="width: 15%; text-align: center;">Остаток</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -48,6 +48,7 @@
                                 {% else %}
                                     <span class="text-danger">{{ stock.quantity }}</span>
                                 {% endif %}
+                                <span class="fs-6 fw-normal text-muted ms-1">{{ stock.item.get_unit_display }}</span>
                             </td>
                         </tr>
                         {% empty %}
