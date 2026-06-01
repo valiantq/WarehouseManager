@@ -51,6 +51,30 @@ class TransactionForm(forms.ModelForm):
         dst = cleaned_data.get('destination_location')
         item = cleaned_data.get('item')
 
+        # Проверка отсутствия активной инвентаризаци на объектах
+        if src:
+            src_has_active_inventory = InventoryDocument.objects.filter(
+                location=src,
+                is_closed=False
+            ).exists()
+            if src_has_active_inventory:
+                self.add_error(
+                    'source_location', 
+                    f"Склад '{src.name}' заблокирован: на нем сейчас проводится инвентаризация."
+                )
+
+        if dst:
+            dst_has_active_inventory = InventoryDocument.objects.filter(
+                location=dst,
+                is_closed=False
+            ).exists()
+            if dst_has_active_inventory:
+                self.add_error(
+                    'destination_location', 
+                    f"Склад '{dst.name}' заблокирован: на нем сейчас проводится инвентаризация."
+                )
+
+        # Валидация целочисленности количества для штучных товаров
         if item and qty is not None:
             if item.unit == 'pcs':
                 if qty % 1 != 0:
