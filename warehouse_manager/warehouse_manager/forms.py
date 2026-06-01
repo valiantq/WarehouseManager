@@ -157,3 +157,18 @@ InventoryLineFormSet = inlineformset_factory(
     extra=0,
     can_delete=False,
 )
+
+class TurnoverReportForm(forms.Form):
+    location = forms.ModelChoiceField(
+        queryset=Location.objects.all(), 
+        label="Склад", 
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    start_date = forms.DateField(
+        label="Начало периода", 
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'})
+    )
+    end_date = forms.DateField(
+        label="Конец периода", 
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'})
+    )

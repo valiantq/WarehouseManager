@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Оборотная ведомость</h2>
+        <button class="btn btn-outline-secondary" onclick="window.print()">🖨️ Печать</button>
+    </div>
+
+    <div class="card shadow-sm mb-4 border-primary">
+        <div class="card-body bg-light">
+            <form method="get" class="row g-3 align-items-end">
+                {% for field in form %}
+                    <div class="col-md-3">
+                        <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                {% endfor %}
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm">Сформировать отчет</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if report_generated %}
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Движение товаров: <strong>{{ location_name }}</strong></h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered mb-0 align-middle text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" style="text-align: left; width: 30%;">Товар</th>
+                                <th scope="col">Остаток на начало</th>
+                                <th scope="col" class="text-success">Приход</th>
+                                <th scope="col" class="text-danger">Расход</th>
+                                <th scope="col">Остаток на конец</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report_data %}
+                            <tr>
+                                <td class="text-start fw-semibold">
+                                    {{ row.name }}
+                                    <div class="text-muted small">{{ row.sku }}</div>
+                                </td>
+                                
+                                <td class="fs-5">
+                                    {{ row.initial_balance }} <span class="fs-6 text-muted">{{ row.get_unit_display }}</span>
+                                </td>
+                                
+                                <td class="fs-5 text-success">
+                                    {% if row.period_in > 0 %}+{{ row.period_in }}{% else %}-{% endif %}
+                                </td>
+                                
+                                <td class="fs-5 text-danger">
+                                    {% if row.period_out > 0 %}-{{ row.period_out }}{% else %}-{% endif %}
+                                </td>
+                                
+                                <td class="fs-5 fw-bold">
+                                    {{ row.end_balance }} <span class="fs-6 fw-normal text-muted">{{ row.get_unit_display }}</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    В выбранном периоде на этом складе не было движений, и нет остатков.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

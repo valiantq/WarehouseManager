@@ -3,7 +3,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.utils import timezone
 
 class Item(models.Model):
     """Хранит данные товара"""
@@ -56,7 +56,7 @@ class Transaction(models.Model):
     source_location = models.ForeignKey(Location, related_name='outbound', on_delete=models.PROTECT, null=True, blank=True, verbose_name="Исходное место")
     destination_location = models.ForeignKey(Location, related_name='inbound', on_delete=models.PROTECT, null=True, blank=True, verbose_name="Целевое место")
     
-    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Дата и время")
+    created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name="Дата и время")
     user = models.ForeignKey(User, on_delete=models.PROTECT, verbose_name="Оператор")
     
     def clean(self):
@@ -93,7 +93,7 @@ class Transaction(models.Model):
 class InventoryDocument(models.Model):
     """Хранит данные об инвентаризации как событии"""
     location = models.ForeignKey(Location, on_delete=models.PROTECT, verbose_name="Зона пересчета")
-    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Дата открытия")
+    created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name="Дата открытия")
     is_closed = models.BooleanField(default=False, db_index=True, verbose_name="Статус закрытия")
 
     constraints = [

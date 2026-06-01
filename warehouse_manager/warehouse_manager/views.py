@@ -1,12 +1,16 @@
 from django.urls import reverse_lazy, reverse
-from django.views.generic import CreateView, ListView, UpdateView, DeleteView, View
+from django.views.generic import CreateView, ListView, UpdateView, DeleteView, View, TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Sum, Q, F, DecimalField
+from django.db.models.functions import Coalesce
 from django.contrib import messages
+from django.utils.timezone import make_aware
 from .models import Item, Location, Transaction, Stock, InventoryDocument, InventoryLine
-from .forms import ItemForm, LocationForm, TransactionForm, StockFilterForm, InventoryDocumentForm, InventoryLineFormSet
+from .forms import ItemForm, LocationForm, TransactionForm, StockFilterForm, InventoryDocumentForm, InventoryLineFormSet, TurnoverReportForm
+from datetime import datetime, time
+from decimal import Decimal
 
 # Items
 
@@ -232,3 +236,63 @@ class InventoryCompleteView(LoginRequiredMixin, View):
             messages.success(request, f"Инвентаризация №{inventory_document.pk} успешно проведена. Сформированы корректировки.")
             
         return redirect('inventory_list')
+    
+class TurnoverReportView(LoginRequiredMixin, TemplateView):
+    template_name = 'warehouse_manager/turnover_report.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        form = TurnoverReportForm(self.request.GET or None)
+        context['form'] = form
+
+        if form.is_valid():
+            location = form.cleaned_data['location']
+            start_date = form.cleaned_data['start_date']
+            end_date = form.cleaned_data['end_date']
+
+            start_datetime = make_aware(datetime.combine(start_date, time.min))
+            end_datetime = make_aware(datetime.combine(end_date, time.max))
+
+            items_query = Item.objects.filter(
+                Q(transaction__source_location=location) | 
+                Q(transaction__destination_location=location)
+            ).distinct()
+
+            report_data = items_query.annotate(
+                in_before=Coalesce(
+                    Sum('transaction__quantity', filter=Q(
+                        transaction__destination_location=location, 
+                        transaction__created_at__lt=start_datetime
+                    )), Decimal('0.000'), output_field=DecimalField()
+                ),
+                out_before=Coalesce(
+                    Sum('transaction__quantity', filter=Q(
+                        transaction__source_location=location, 
+                        transaction__created_at__lt=start_datetime
+                    )), Decimal('0.000'), output_field=DecimalField()
+                ),
+                period_in=Coalesce(
+                    Sum('transaction__quantity', filter=Q(
+                        transaction__destination_location=location, 
+                        transaction__created_at__gte=start_datetime,
+                        transaction__created_at__lte=end_datetime
+                    )), Decimal('0.000'), output_field=DecimalField()
+                ),
+                period_out=Coalesce(
+                    Sum('transaction__quantity', filter=Q(
+                        transaction__source_location=location, 
+                        transaction__created_at__gte=start_datetime,
+                        transaction__created_at__lte=end_datetime
+                    )), Decimal('0.000'), output_field=DecimalField()
+                )
+            ).annotate(
+                initial_balance=F('in_before') - F('out_before'),
+                end_balance=F('in_before') - F('out_before') + F('period_in') - F('period_out')
+            )
+
+            context['report_data'] = report_data
+            context['location_name'] = location.name
+            context['report_generated'] = True
+
+        return context
