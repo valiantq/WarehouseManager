@@ -39,7 +39,7 @@ class TransactionForm(forms.ModelForm):
             if 'transaction_type' in self.fields:
                 available_choices = [
                     choice for choice in self.fields['transaction_type'].choices 
-                    if choice[0] != 'INVENTORY'
+                    if choice[0] != 'ADJUSTMENT'
                 ]
                 self.fields['transaction_type'].choices = available_choices
 
@@ -97,7 +97,7 @@ class StockFilterForm(forms.Form):
     )
     search = forms.CharField(
         required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Поиск по названию или SKU...'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Поиск по названию или артикулу...'}),
         label="Поиск товара"
     )
 

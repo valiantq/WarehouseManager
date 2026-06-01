@@ -45,7 +45,7 @@ class Transaction(models.Model):
         ('RECEIPT', 'Приемка'),
         ('ISSUE', 'Выдача'),
         ('TRANSFER', 'Перемещение'),
-        ('INVENTORY', 'Инвентаризация (корректировка)'),
+        ('ADJUSTMENT', 'Корректировка'),
     ]
 
     item = models.ForeignKey(Item, on_delete=models.PROTECT, verbose_name="Товар")
