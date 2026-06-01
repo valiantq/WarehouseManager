@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Ведомость пересчета №{{ object.pk }}</h2>
+        <a href="{% url 'inventory_list' %}" class="btn btn-outline-secondary">Вернуться к списку</a>
+    </div>
+
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body bg-light rounded d-flex justify-content-between align-items-center">
+            <div>
+                <strong>Склад:</strong> {{ object.location.name }}<br>
+                <strong>Дата открытия:</strong> {{ object.created_at|date:"d.m.Y H:i" }}
+            </div>
+            <div>
+                {% if object.is_closed %}
+                    <span class="badge bg-success fs-6 py-2 px-3 shadow-sm">Документ проведен</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark fs-6 py-2 px-3 shadow-sm">Требуется пересчет</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        {{ formset.management_form }}
+        
+        <div class="card shadow-sm mb-4">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" style="width: 40%;">Наименование товара</th>
+                                <th scope="col" style="width: 30%; text-align: center;">Учетное количество (В базе)</th>
+                                <th scope="col" style="width: 30%; text-align: center;">Фактическое количество (На полке)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for form in formset %}
+                            <tr>
+                                <td class="fw-semibold">
+                                    {% for hidden in form.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+                                    
+                                    {{ form.instance.item.name }}
+                                    <div class="text-muted fw-normal small">SKU: {{ form.instance.item.sku }}</div>
+                                </td>
+                                
+                                <td class="text-center fs-5">
+                                    {{ form.instance.expected_quantity }} <span class="fs-6 text-muted">{{ form.instance.item.get_unit_display }}</span>
+                                </td>
+                                
+                                <td>
+                                    {% if object.is_closed %}
+                                        <div class="text-center fs-5 fw-bold
+                                            {% if form.instance.actual_quantity != form.instance.expected_quantity %}text-danger{% else %}text-success{% endif %}">
+                                            {{ form.instance.actual_quantity }} <span class="fs-6 text-muted fw-normal">{{ form.instance.item.get_unit_display }}</span>
+                                        </div>
+                                    {% else %}
+                                        {{ form.actual_quantity }}
+                                        {% if form.actual_quantity.errors %}
+                                            <div class="text-danger small mt-1 text-center">{{ form.actual_quantity.errors.0 }}</div>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    На этом складе не числится товаров для пересчета.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            {% if not object.is_closed %}
+            <div class="card-footer bg-white d-flex justify-content-end p-3">
+                <button type="submit" class="btn btn-primary px-4 shadow-sm">💾 Сохранить черновик</button>
+            </div>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if not object.is_closed %}
+    <div class="card shadow-sm border-danger mt-4">
+        <div class="card-body text-center py-4">
+            <h5 class="mb-3">Завершение инвентаризации</h5>
+            <p class="text-muted mb-4">
+                Убедитесь, что вы заполнили фактическое количество для всех товаров и <strong>сохранили черновик</strong>.<br>
+                Нажатие кнопки ниже сгенерирует корректирующие транзакции и навсегда закроет этот документ.
+            </p>
+            <form method="post" action="{% url 'inventory_complete' object.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger px-5 fw-bold shadow-sm">✓ Провести и выровнять остатки</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

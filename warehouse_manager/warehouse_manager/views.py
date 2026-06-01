@@ -1,10 +1,12 @@
-from django.urls import reverse_lazy
-from django.views.generic import CreateView, ListView, UpdateView, DeleteView
+from django.urls import reverse_lazy, reverse
+from django.views.generic import CreateView, ListView, UpdateView, DeleteView, View
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.shortcuts import get_object_or_404, redirect
 from django.db import transaction
 from django.db.models import Q
-from .models import Item, Location, Transaction, Stock
-from .forms import ItemForm, LocationForm, TransactionForm, StockFilterForm
+from django.contrib import messages
+from .models import Item, Location, Transaction, Stock, InventoryDocument, InventoryLine
+from .forms import ItemForm, LocationForm, TransactionForm, StockFilterForm, InventoryDocumentForm, InventoryLineFormSet
 
 # Items
 
@@ -127,3 +129,106 @@ class StockListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['filter_form'] = StockFilterForm(self.request.GET)
         return context
+
+# Inventories
+
+class InventoryListView(LoginRequiredMixin, ListView):
+    model = InventoryDocument
+    template_name = 'warehouse_manager/inventory_list.html'
+    context_object_name = 'documents'
+    ordering = ['-created_at']
+
+class InventoryCreateView(LoginRequiredMixin, CreateView):
+    model = InventoryDocument
+    form_class = InventoryDocumentForm
+    template_name = 'warehouse_manager/inventory_form.html'
+    
+    def form_valid(self, form):
+        with transaction.atomic():
+            self.object = form.save()
+            
+            stocks = Stock.objects.filter(location=self.object.location, quantity__gt=0)
+            
+            inventory_lines = []
+            for stock in stocks:
+                inventory_lines.append(InventoryLine(
+                    document=self.object,
+                    item=stock.item,
+                    expected_quantity=stock.quantity,
+                    actual_quantity=None
+                ))
+            
+            InventoryLine.objects.bulk_create(inventory_lines)
+            
+        return redirect('inventory_update', pk=self.object.pk)
+
+class InventoryUpdateView(LoginRequiredMixin, UpdateView):
+    model = InventoryDocument
+    template_name = 'warehouse_manager/inventory_update.html'
+    fields = []
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.POST:
+            context['formset'] = InventoryLineFormSet(self.request.POST, instance=self.object)
+        else:
+            context['formset'] = InventoryLineFormSet(instance=self.object)
+        return context
+        
+    def form_valid(self, form):
+        context = self.get_context_data()
+        formset = context['formset']
+        
+        if formset.is_valid():
+            with transaction.atomic():
+                self.object = form.save()
+                formset.save()
+            messages.success(self.request, "Результаты пересчета сохранены (черновик).")
+            return redirect('inventory_list')
+            
+        return self.render_to_response(self.get_context_data(form=form))
+
+class InventoryCompleteView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        inventory_document = get_object_or_404(InventoryDocument, pk=pk)
+        
+        if inventory_document.is_closed:
+            messages.error(request, "Документ уже проведен.")
+            return redirect('inventory_list')
+            
+        lines = InventoryLine.objects.filter(document=inventory_document)
+        
+        if lines.filter(actual_quantity__isnull=True).exists():
+            messages.error(request, "Ошибка проведения: Не для всех позиций указано фактическое количество. Заполните пустые поля.")
+            return redirect('inventory_update', pk=inventory_document.pk)
+            
+        with transaction.atomic():
+            for line in lines:
+                actual_quantity = line.actual_quantity
+                if actual_quantity is None:
+                    raise ValueError("Обнаружено незаполненное фактическое количество.")
+
+                difference = actual_quantity - line.expected_quantity
+                
+                if difference != 0:
+                    Transaction.objects.create(
+                        item=line.item,
+                        transaction_type='ADJUSTMENT',
+                        quantity=abs(difference),
+                        user=request.user,
+                        destination_location=inventory_document.location if difference > 0 else None,
+                        source_location=inventory_document.location if difference < 0 else None
+                    )
+                    
+                    stock_item, created = Stock.objects.get_or_create(
+                        item=line.item, 
+                        location=inventory_document.location
+                    )
+                    stock_item.quantity = actual_quantity
+                    stock_item.save()
+            
+            inventory_document.is_closed = True
+            inventory_document.save()
+            messages.success(request, f"Инвентаризация №{inventory_document.pk} успешно проведена. Сформированы корректировки.")
+            
+        return redirect('inventory_list')

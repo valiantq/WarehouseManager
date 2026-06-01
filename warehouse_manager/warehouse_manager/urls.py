@@ -16,4 +16,9 @@ urlpatterns = [
     path('transactions/create/', views.TransactionCreateView.as_view(), name='transaction_create'),
 
     path('stock/', views.StockListView.as_view(), name='stock_list'),
+
+    path('inventory/', views.InventoryListView.as_view(), name='inventory_list'),
+    path('inventory/create/', views.InventoryCreateView.as_view(), name='inventory_create'),
+    path('inventory/<int:pk>/update/', views.InventoryUpdateView.as_view(), name='inventory_update'),
+    path('inventory/<int:pk>/complete/', views.InventoryCompleteView.as_view(), name='inventory_complete'),
 ]

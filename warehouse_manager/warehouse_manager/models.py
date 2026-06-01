@@ -96,6 +96,14 @@ class InventoryDocument(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Дата открытия")
     is_closed = models.BooleanField(default=False, db_index=True, verbose_name="Статус закрытия")
 
+    constraints = [
+            models.UniqueConstraint(
+                fields=['location'],
+                condition=models.Q(is_closed=False),
+                name='unique_active_inventory_per_location'
+            )
+        ]
+
 class InventoryLine(models.Model):
     """Хранит данные об инвентаризации конкретного товара"""
     document = models.ForeignKey(InventoryDocument, on_delete=models.CASCADE, related_name='lines')

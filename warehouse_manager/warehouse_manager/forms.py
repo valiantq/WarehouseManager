@@ -1,5 +1,6 @@
 from django import forms
-from .models import Item, Location, Transaction, Stock
+from django.forms import inlineformset_factory
+from .models import Item, Location, Transaction, Stock, InventoryDocument, InventoryLine
 
 class ItemForm(forms.ModelForm):
     class Meta:
@@ -99,3 +100,60 @@ class StockFilterForm(forms.Form):
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Поиск по названию или SKU...'}),
         label="Поиск товара"
     )
+
+class InventoryDocumentForm(forms.ModelForm):
+    class Meta:
+        model = InventoryDocument
+        fields = ['location']
+        widgets = {
+            'location': forms.Select(attrs={'class': 'form-select'})
+        }
+
+    def clean_location(self):
+        selected_location = self.cleaned_data.get('location')
+        
+        if selected_location:
+            active_document_exists = InventoryDocument.objects.filter(
+                location=selected_location,
+                is_closed=False
+            ).exists()
+            
+            if active_document_exists:
+                raise forms.ValidationError(
+                    f"Ошибка: Для объекта '{selected_location.name}' уже запущен процесс инвентаризации. "
+                    f"Сначала завершите или удалите предыдущий акт."
+                )
+                
+        return selected_location
+
+class InventoryLineForm(forms.ModelForm):
+    class Meta:
+        model = InventoryLine
+        fields = ['actual_quantity']
+        widgets = {
+            'actual_quantity': forms.NumberInput(attrs={
+                'class': 'form-control text-center', 
+                'step': '0.001',
+                'placeholder': 'Не задано'
+            })
+        }
+
+    def clean_actual_quantity(self):
+        actual_qty = self.cleaned_data.get('actual_quantity')
+        
+        item = self.instance.item
+        
+        if actual_qty is not None and item:
+            if item.unit == 'pcs':
+                if actual_qty % 1 != 0:
+                    raise forms.ValidationError(f"Ошибка: '{item.name}' измеряется в целых штуках.")
+
+        return actual_qty
+
+InventoryLineFormSet = inlineformset_factory(
+    parent_model=InventoryDocument,
+    model=InventoryLine,
+    form=InventoryLineForm,
+    extra=0,
+    can_delete=False,
+)
